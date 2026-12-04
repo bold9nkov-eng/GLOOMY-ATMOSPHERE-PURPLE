@@ -1,0 +1,37 @@
+name: Build resource pack
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "resourcepack/**"
+      - ".github/workflows/build-pack.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate pack structure
+        run: |
+          test -f resourcepack/pack.mcmeta || (echo "Missing resourcepack/pack.mcmeta"; exit 1)
+          test -d resourcepack/assets || (echo "Missing resourcepack/assets"; exit 1)
+
+      - name: Create ZIP
+        run: |
+          mkdir -p dist
+          cd resourcepack
+          zip -r ../dist/GLOOMY-ATMOSPHERE-PURPLE.zip . -x "*.DS_Store"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GLOOMY-ATMOSPHERE-PURPLE
+          path: dist/GLOOMY-ATMOSPHERE-PURPLE.zip
+          if-no-files-found: error
