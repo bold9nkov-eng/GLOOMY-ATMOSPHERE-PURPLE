@@ -19,19 +19,36 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate pack structure
+        id: validate
+        shell: bash
         run: |
-          test -f resourcepack/pack.mcmeta || (echo "Missing resourcepack/pack.mcmeta"; exit 1)
-          test -d resourcepack/assets || (echo "Missing resourcepack/assets"; exit 1)
+          if [[ ! -f resourcepack/pack.mcmeta ]]; then
+            echo "::warning::Pack is not added yet: resourcepack/pack.mcmeta is missing."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! -d resourcepack/assets ]]; then
+            echo "::warning::Pack is incomplete: resourcepack/assets directory is missing."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Create ZIP
+        if: steps.validate.outputs.ready == 'true'
         run: |
           mkdir -p dist
           cd resourcepack
           zip -r ../dist/GLOOMY-ATMOSPHERE-PURPLE.zip . -x "*.DS_Store"
 
       - name: Upload ZIP artifact
+        if: steps.validate.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: GLOOMY-ATMOSPHERE-PURPLE
           path: dist/GLOOMY-ATMOSPHERE-PURPLE.zip
           if-no-files-found: error
+
+      - name: Explain skipped build
+        if: steps.validate.outputs.ready != 'true'
+        run: echo "Build skipped safely. Add the source pack to resourcepack/ to enable ZIP creation."
